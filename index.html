@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANYOMETRIC - A House Planning System Using Linear Transformations</title>
+<style>
+/* ==========================================================================
+   PALETTE (light = default; dark values are applied by JavaScript from THEMES)
+   ========================================================================== */
+:root{
+  --blue:#3b9e72; --blue-l:#e3f3e7; --green:#2f9e5b; --green-d:#278049; --green-l:#e3f3e7;
+  --ink:#1f3a2a; --muted:#587263; --line:#cfe5d4; --bad:#d1553f; --bg:#eaf5ec;
+  --white:#ffffff; --on:#ffffff;
+  --ui:"Segoe UI",-apple-system,"SF Pro Text","Helvetica Neue",Ubuntu,"Noto Sans",Arial,sans-serif;
+  --mono:Consolas,Menlo,"DejaVu Sans Mono","Liberation Mono","Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:13px var(--ui)}
+.hidden{display:none !important}
+button,input,select{font:inherit;color:inherit}
+
+/* ---- buttons ---- */
+.btn{background:var(--white);color:var(--ink);border:1px solid var(--line);padding:6px 11px;cursor:pointer;font-size:13px}
+.btn:hover,.btn:focus-visible{border-color:var(--green)}
+.btn.bold{font-weight:700}
+.btn.small{font-size:12px}
+.btn.primary{background:var(--green);color:var(--on);border-color:var(--green);font-weight:700}
+.btn.primary:hover{border-color:var(--green-d)}
+.btn.outline{color:var(--green);border-color:var(--green);font-weight:700}
+.btn.outline:hover{border-color:var(--green-d)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.danger:hover{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.btn.on{background:var(--green);color:var(--on);border-color:var(--green)}
+.full{width:100%}
+
+/* ---- intro ---- */
+#intro{min-height:100%;display:flex;flex-direction:column;padding:14px 22px 24px}
+#intro .top{display:flex;justify-content:flex-end}
+#intro .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#art{width:100%;max-width:620px;height:150px;background:var(--white);border:1px solid var(--line);margin-bottom:18px;display:block}
+.logo b{color:var(--green)}
+#intro .logo{font-size:40px;font-weight:700}
+#intro .sub{font-size:18px;color:var(--muted);margin:2px 0 8px}
+#intro .desc{font-size:14px;max-width:560px;margin-bottom:16px}
+.features{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:18px}
+.feature{background:var(--white);border:1px solid var(--line);border-top:3px solid var(--green);width:200px;padding:10px 14px 12px}
+.feature h3{font-size:14px;margin-bottom:2px}
+.feature p{font-size:12px;color:var(--muted)}
+#startBtn{font-size:16px;padding:12px 38px}
+#intro .enter{font-size:12px;color:var(--muted);margin-top:10px}
+
+/* ---- planner layout ---- */
+#app{height:100%;display:flex;flex-direction:column}
+header{background:var(--white);border-bottom:3px solid var(--green);padding:12px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header .logo{font-size:20px;font-weight:700;margin-right:auto}
+header .logo span{color:var(--muted);font-weight:400}
+header .formula{color:var(--muted)}
+.body{flex:1;display:flex;min-height:0}
+aside{width:356px;flex:none;overflow-y:auto;padding:16px 8px 16px 16px}
+main{flex:1;min-width:0;overflow-y:auto;padding:16px 16px 16px 8px}
+
+.card{background:var(--white);border:1px solid var(--line);padding:12px 14px;margin-bottom:14px}
+.card > h2{font-size:12px;color:var(--blue);text-transform:uppercase;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0}
+.row > label{color:var(--muted)}
+input[type=number],input[type=text],select{background:var(--white);color:var(--ink);border:1px solid var(--line);padding:4px 6px;outline:none}
+input:focus,select:focus{border-color:var(--green)}
+input[type=number]{width:90px;text-align:right}
+.row select{width:100px}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--green)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.span2{grid-column:span 2}
+.slider label{width:80px;flex:none}
+.slider input{flex:1;min-width:0;accent-color:var(--green)}
+.slider output{width:46px;text-align:right;font-weight:700;flex:none}
+.note{font-size:11px;color:var(--muted);margin-top:8px}
+.sug{color:var(--muted);padding:1px 0}
+.sug b{color:var(--ink)}
+
+#fbar{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+#hint{background:var(--blue-l);border:1px solid var(--line);padding:8px 12px;margin-bottom:10px}
+#holder{width:100%}
+#cv{display:block;width:100%;background:var(--white);border:1px solid var(--line);outline:none}
+
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.stat{background:var(--white);border:1px solid var(--line);border-left:4px solid var(--blue);padding:8px 10px;min-width:0}
+.stat:nth-child(even){border-left-color:var(--green)}
+.stat small{display:block;font-size:12px;color:var(--muted)}
+.stat strong{display:block;font-size:18px;overflow-wrap:anywhere}
+
+.matrices{display:flex;flex-wrap:wrap;column-gap:18px}
+.mv{display:flex;align-items:center;gap:6px;padding:4px 0;font-weight:700}
+.mv table{border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-collapse:collapse}
+.mv td{font:13px var(--mono);padding:1px 7px;text-align:right}
+#algDet{font-weight:700;margin-top:6px}
+#algNote{font-size:12px;color:var(--muted)}
+
+.scroll-x{overflow-x:auto}
+table.data{width:100%;border-collapse:collapse}
+table.data th{color:var(--muted);text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+table.data td{padding:5px 8px;border-bottom:1px solid var(--line)}
+table.data .right{text-align:right}
+.ok{color:var(--green);font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+.bold{font-weight:700}
+.bar{width:110px;height:8px;background:var(--blue-l)}
+.bar i{display:block;height:100%;background:var(--green)}
+
+@media (max-width:860px){
+  #app{height:auto}
+  .body{flex-direction:column}
+  main{order:-1;overflow:visible;padding:12px}
+  aside{width:100%;overflow:visible;padding:0 12px 12px}
+  header{padding:10px 12px}
+  header .formula{order:3;width:100%;font-size:11px}
+  #stats{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- [FEATURE #1 - Start screen] -->
+<section id="intro">
+  <div class="top"><button class="btn bold small themeBtn">Dark mode</button></div>
+  <div class="center">
+    <canvas id="art"></canvas>
+    <div class="logo">ANYO<b>METRIC</b></div>
+    <div class="sub">Linear Transformation House Planner</div>
+    <p class="desc">Design a floor plan room by room, then watch matrices reshape it in real time — with an isometric view and a cost estimate.</p>
+    <div class="features">
+      <div class="feature"><h3>Room editor</h3><p>Add, drag and resize rooms on every floor</p></div>
+      <div class="feature"><h3>Matrix transforms</h3><p>Rotate, shear, scale and reflect with p′ = M · S · p</p></div>
+      <div class="feature"><h3>Views &amp; cost</h3><p>Plan, site and isometric views with a ₱ estimate</p></div>
+    </div>
+    <button id="startBtn" class="btn primary">Start Planning →</button>
+    <div class="enter">Press Enter to start</div>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="logo">ANYO<b>METRIC</b><span> · House Planner</span></div>
+    <div class="formula">Linear transformation: p′ = M · S · p &nbsp;|&nbsp; Isometric view: q = P · p</div>
+    <button class="btn bold small themeBtn">Dark mode</button>
+  </header>
+
+  <div class="body">
+    <aside>
+      <!-- [FEATURE #2 - Presets] -->
+      <div class="card"><h2>Presets</h2><div id="presets" class="grid2"></div></div>
+
+      <!-- [FEATURE #3 - House & lot settings] -->
+      <div class="card"><h2>House &amp; lot</h2>
+        <div class="row"><label for="unit">Units (display)</label>
+          <select id="unit"><option>Meters</option><option>Feet</option></select></div>
+        <div id="houseFields"></div>
+        <div class="row"><label for="tier">Finish (₱/m²)</label><select id="tier"></select></div>
+      </div>
+
+      <!-- [FEATURE #4 - Room editor] -->
+      <div class="card"><h2>Room editor</h2>
+        <div id="edTitle" class="bold"></div>
+        <div class="row"><select id="rtype" style="flex:1" aria-label="Room type"></select>
+          <button id="addRoom" class="btn primary">Add room</button></div>
+        <div id="selNone" class="note">Click a room in the Floor plan to select it.</div>
+        <div id="selBox" class="hidden">
+          <div class="row"><label for="roomName">Name</label><input id="roomName" type="text" size="16"></div>
+          <div id="roomFields"></div>
+          <div class="grid2" style="margin-top:6px">
+            <button id="dupRoom" class="btn small">Duplicate</button>
+            <button id="delRoom" class="btn small danger">Delete room</button>
+          </div>
+        </div>
+        <div class="grid2" style="margin-top:8px">
+          <button id="autoLayout" class="btn small">Auto layout</button>
+          <button id="clearFloor" class="btn small">Clear floor</button>
+          <button id="copyBelow" class="btn small span2">Copy floor below</button>
+        </div>
+        <div class="note">Drag a room to move it. Drag the corner square to resize. Snaps to 0.5 m. Delete key removes the room.</div>
+      </div>
+
+      <!-- [FEATURE #6 - Size suggestion] -->
+      <div class="card"><h2>Size suggestion</h2>
+        <div id="sug1" class="sug"></div><div id="sug2" class="sug"></div><div id="sug3" class="sug"></div>
+        <button id="applySug" class="btn primary full" style="margin-top:8px">Apply suggestion</button>
+      </div>
+
+      <!-- [FEATURE #7 - Transform controls] -->
+      <div class="card"><h2>Transformation matrix M</h2>
+        <div id="sliders"></div>
+        <div class="row"><label for="flip">Reflect (mirror)</label><input id="flip" type="checkbox"></div>
+        <div class="row"><label for="ghost">Show original outline</label><input id="ghost" type="checkbox" checked></div>
+        <button id="resetM" class="btn outline full" style="margin-top:8px">Reset M = I</button>
+      </div>
+    </aside>
+
+    <main>
+      <!-- [FEATURE #5 - Floors] -->
+      <div id="fbar"></div>
+      <!-- [FEATURE #8 - Tatlong views] -->
+      <div id="tabs">
+        <button class="btn bold" data-view="plan">Floor plan</button>
+        <button class="btn bold" data-view="site">Site plan</button>
+        <button class="btn bold" data-view="iso">Isometric 3D</button>
+      </div>
+      <div id="hint"></div>
+      <div id="holder"><canvas id="cv" tabindex="0" aria-label="House drawing"></canvas></div>
+
+      <!-- [FEATURE #9 - Live stats] -->
+      <div id="stats"></div>
+
+      <!-- [FEATURE #10 - Math panel] -->
+      <div class="card"><h2>Linear algebra</h2>
+        <div class="matrices"><div id="mvM" class="mv"></div><div id="mvS" class="mv"></div><div id="mvT" class="mv"></div></div>
+        <div class="matrices"><div id="mvP" class="mv"></div></div>
+        <div id="algDet"></div>
+        <div id="algTxt"></div>
+        <div id="algNote">Rotation and shear have det = 1 so they never change area; only scaling does. P is a 2×3 matrix that projects (x, y, z) onto the screen.</div>
+      </div>
+
+      <!-- [FEATURE #11 - Tables] -->
+      <div class="card"><h2>Room schedule - current floor</h2>
+        <div class="scroll-x"><table class="data">
+          <thead><tr><th>Room</th><th>Corner p₂ (x, y)</th><th>M·p₂ (x′, y′)</th><th>Area</th><th>Min check</th></tr></thead>
+          <tbody id="schedule"></tbody>
+        </table></div>
+      </div>
+      <div class="card"><h2>Cost breakdown</h2>
+        <div class="scroll-x"><table class="data">
+          <thead><tr><th>Item</th><th></th><th>Share</th><th class="right">Cost</th></tr></thead>
+          <tbody id="cost"></tbody>
+        </table></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ==========================================================================
+   FEATURE MAP (Ctrl+F lang yung tag)
+     [FEATURE #1 ]  Start screen          -> drawArt, start
+     [FEATURE #2 ]  Presets               -> PRESETS, applyPreset
+     [FEATURE #3 ]  House & lot settings  -> NumField, TIERS
+     [FEATURE #4 ]  Room editor           -> ROOM_TYPES, add/drag/resize
+     [FEATURE #5 ]  Floors (hanggang 3)   -> rebuildFbar, selectFloor, addFloor
+     [FEATURE #6 ]  Size suggestion       -> suggestSize, applySuggestion
+     [FEATURE #7 ]  Transform controls    -> buildMatrix, sliders, reset
+     [FEATURE #8 ]  Tatlong views         -> drawFlat (plan + site), drawIso
+     [FEATURE #9 ]  Live stats            -> updatePanels
+     [FEATURE #10]  Math panel            -> setMatrix
+     [FEATURE #11]  Tables                -> Room schedule + Cost breakdown
+     [EXTRA]        Dark/Light mode, selftest (buksan ang file na may #selftest)
+   ========================================================================== */
+
+/* ---- Palette ---- */
+const THEMES = {
+  light:{BLUE:"#3b9e72",BLUE_L:"#e3f3e7",GREEN:"#2f9e5b",GREEN_D:"#278049",GREEN_L:"#e3f3e7",INK:"#1f3a2a",MUTED:"#587263",LINE:"#cfe5d4",BAD:"#d1553f",BG:"#eaf5ec",WHITE:"#ffffff",ON:"#ffffff",GRID1:"#eef6f0",GRID2:"#d6e8da",SITE:"#e3f3e7",DARK:false},
+  dark:{BLUE:"#9bd3b0",BLUE_L:"#585d64",GREEN:"#9bd3b0",GREEN_D:"#b8e4c8",GREEN_L:"#585d64",INK:"#eef0f2",MUTED:"#b9bfc5",LINE:"#656a71",BAD:"#f39a86",BG:"#3d4045",WHITE:"#4a4e54",ON:"#1c2a22",GRID1:"#50555b",GRID2:"#5b6168",SITE:"#52605a",DARK:true}
+};
+let themeName = "light", C = THEMES.light;
+
+const HUE = {bed:205,bath:170,liv:150,kit:190,util:220,din:40,stair:0,gar:215};
+// [FEATURE #4] kind -> [label, minimum area m2, default width, default depth]
+const ROOM_TYPES = {
+  bed:["Bedroom",9,3.5,3.5], bath:["Bath",2.2,2,2], liv:["Living",12,5,4], kit:["Kitchen",8,3.5,3],
+  din:["Dining",8,3,3], util:["Utility",3,2,2], stair:["Stairs",3,1.5,3], gar:["Garage",15,3,5.5]
+};
+// [FEATURE #2] (width, length, bedrooms, bathrooms, floors, lot width, lot length)
+const PRESETS = {
+  "Studio":[6,7,1,1,1,10,12], "Bungalow":[9,11,2,1,1,15,20],
+  "Family 2-storey":[9,9,4,3,2,15,20], "Villa":[14,14,5,4,2,25,30]
+};
+// [FEATURE #11] percent share (total = 100)
+const COST_ITEMS = [["Structure & foundation",30],["Walls & masonry",14],["Roofing",12],["Electrical",8],["Plumbing",8],["Finishes & fixtures",18],["Labor & contingency",10]];
+// [FEATURE #3] price per m2 (peso)
+const TIERS = {Basic:18000,Standard:25000,Premium:38000};
+
+/* ---- Small helpers ---- */
+const $ = id => document.getElementById(id);
+const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
+const roundHalfUp = x => Math.floor(x+0.5);
+// round-half-even, same as Python's round()
+function pyRound(x){const f=Math.floor(x), d=x-f; if(Math.abs(d-0.5)<1e-12) return f%2===0?f:f+1; return Math.round(x);}
+function fnum(n,d=2){const s=n.toFixed(d); return Number(s)===0 ? (0).toFixed(d) : s;}
+const gfmt = v => String(Number(v.toPrecision(6)));
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props); e.append(...kids); return e;}
+
+function hsl(h,s,l,alpha=1){
+  l=clamp(l,0,100)/100; s=clamp(s,0,100)/100; h=((h%360)+360)%360;
+  const a=s*Math.min(l,1-l);
+  const f=n=>{const k=(n+h/30)%12; return l-a*Math.max(-1,Math.min(k-3,9-k,1));};
+  const base=[1,3,5].map(i=>parseInt(C.WHITE.substr(i,2),16)/255);
+  return "#"+[f(0),f(8),f(4)].map((v,i)=>Math.floor(clamp(v*alpha+base[i]*(1-alpha),0,1)*255+0.5).toString(16).padStart(2,"0")).join("");
+}
+const tone=(kind,s,l,dl,alpha=1)=>hsl(HUE[kind], kind==="stair"?6:(C.DARK?26:s), C.DARK?dl:l, alpha);
+
+/* ---- Linear algebra ---- */
+// [FEATURE #10] matrix functions
+const matMul=(A,B)=>A.map(row=>B[0].map((_,j)=>row.reduce((sum,v,k)=>sum+v*B[k][j],0)));
+const apply=(A,p)=>[A[0][0]*p[0]+A[0][1]*p[1], A[1][0]*p[0]+A[1][1]*p[1]];
+const det2=A=>A[0][0]*A[1][1]-A[0][1]*A[1][0];
+// [FEATURE #7] M = Rotate . Shear . Scale . Reflect
+function buildMatrix(rotDeg,shearPct,sxPct,syPct,flip){
+  const t=rotDeg*Math.PI/180, k=shearPct/100;
+  const rot=[[Math.cos(t),-Math.sin(t)],[Math.sin(t),Math.cos(t)]];
+  const shr=[[1,k],[0,1]], scl=[[sxPct/100,0],[0,syPct/100]], ref=[[flip?-1:1,0],[0,1]];
+  return matMul(rot,matMul(shr,matMul(scl,ref)));
+}
+// [FEATURE #8] isometric projection matrix P
+const ISO_C=Math.cos(Math.PI/6), ISO_S=0.5;
+const ISO_P=[[ISO_C,-ISO_C,0],[ISO_S,ISO_S,-1]];
+
+/* ---- House model ---- */
+const opening=(edge,c,kind,wd)=>({edge,c,kind,wd});
+const room=(name,kind,minArea,x,y,w,h,openings=[])=>({name,kind,minArea,x,y,w,h,openings});
+
+function makeRooms(W,L,beds,baths){
+  const bw=0.2, th=0.45, bedW=(1-bw)/beds, R=[];
+  for(let i=0;i<beds;i++) R.push(room(`Bedroom ${i+1}`,"bed",9,i*bedW*W,0,bedW*W,th*L,[opening("b",.5,"d",.9),opening("t",.5,"w",1.4)]));
+  for(let i=0;i<baths;i++) R.push(room(`Bath ${i+1}`,"bath",2.2,(1-bw)*W,i*th*L/baths,bw*W,th*L/baths,[opening("l",.5,"d",.7),opening("r",.5,"w",.6)]));
+  R.push(room("Living","liv",12,0,th*L,.45*W,(1-th)*L,[opening("b",.3,"d",1),opening("l",.5,"w",1.6),opening("b",.75,"w",1.4)]));
+  R.push(room("Kitchen / Dining","kit",8,.45*W,th*L,.33*W,(1-th)*L,[opening("b",.5,"w",1.2),opening("l",.5,"d",.9)]));
+  R.push(room("Utility","util",3,.78*W,th*L,.22*W,(1-th)*L,[opening("r",.5,"w",.8),opening("l",.5,"d",.8)]));
+  return R;
+}
+function defaultOpenings(kind){
+  if(kind==="stair") return [];
+  return [opening("b",.3,"d",kind==="gar"?2.4:kind==="bath"?.7:.9), opening("t",.6,"w",kind==="bath"?.6:1.4)];
+}
+const newRoom=(name,kind,x,y,w,h)=>room(name,kind,ROOM_TYPES[kind][1],x,y,w,h,defaultOpenings(kind));
+
+// [FEATURE #4 & #5] starting layout ng bawat floor
+function autoFloor(fi,n,W,L,beds,baths){
+  if(n===1) return makeRooms(W,L,beds,baths);
+  const th=0.45, R=[];
+  const add=(name,kind,x,y,w,h)=>R.push(newRoom(name,kind,pyRound(x*W*2)/2,pyRound(y*L*2)/2,Math.max(.5,pyRound(w*W*2)/2),Math.max(.5,pyRound(h*L*2)/2)));
+  if(fi===0){
+    add("Dining","din",0,0,.4,th); add("Bath 1","bath",.4,0,.2,th);
+    add("Stairs","stair",.6,0,.15,th); add("Utility","util",.75,0,.25,th);
+    add("Living","liv",0,th,.5,1-th); add("Kitchen","kit",.5,th,.5,1-th);
+  }else{
+    const bw=.8/beds;
+    for(let i=0;i<beds;i++) add(`Bedroom ${i+1}`,"bed",i*bw,0,bw,th);
+    for(let i=0;i<baths;i++) add(`Bath ${i+1}`,"bath",.8,i*th/baths,.2,th/baths);
+    add("Stairs","stair",0,th,.15,1-th); add("Family Room","liv",.15,th,.85,1-th);
+  }
+  return R;
+}
+const overlaps=(x,y,w,h,o)=>x<o.x+o.w-1e-6 && o.x<x+w-1e-6 && y<o.y+o.h-1e-6 && o.y<y+h-1e-6;
+function freeSpot(rooms,w,h,W,L){
+  for(let y=0;y+h<=L+1e-9;y+=0.5)
+    for(let x=0;x+w<=W+1e-9;x+=0.5)
+      if(!rooms.some(r=>overlaps(x,y,w,h,r))) return [x,y];
+  return [0,0];
+}
+function openingSegment(r,o){
+  const horiz=o.edge==="b"||o.edge==="t";
+  const wd=Math.min(o.wd,(horiz?r.w:r.h)*0.7);
+  if(horiz){
+    const cx=r.x+r.w*o.c, y=o.edge==="b"?r.y+r.h:r.y;
+    return {p1:[cx-wd/2,y],p2:[cx+wd/2,y],n:[0,o.edge==="b"?-1:1],wd};
+  }
+  const cy=r.y+r.h*o.c, x=o.edge==="r"?r.x+r.w:r.x;
+  return {p1:[x,cy-wd/2],p2:[x,cy+wd/2],n:[o.edge==="r"?-1:1,0],wd};
+}
+// [FEATURE #6]
+function suggestSize(beds,baths,floors){
+  const total=(beds*12+baths*4+20+14+6)*1.15, per=total/floors, w=Math.sqrt(per*0.85);
+  return {total,per,w:pyRound(w*2)/2,l:pyRound(per/w*2)/2};
+}
+
+/* ---- State ---- */
+const state={view:"plan",floors:[],cur:0,sel:null,drag:null,xf:null,job:null,fsig:""};
+
+/* ---- Widgets ---- */
+// [FEATURE #3] validated number input: invalid text -> last valid (clamped) value
+class NumField{
+  constructor(parent,id,label,def,lo,hi,step,integer,onChange){
+    Object.assign(this,{lo,hi,integer,last:def});
+    this.input=el("input",{type:"number",id,min:lo,max:hi,step,inputMode:integer?"numeric":"decimal"});
+    this.input.value=gfmt(def);
+    parent.append(el("div",{className:"row"},el("label",{htmlFor:id,textContent:label}),this.input));
+    // 'change' (hindi 'input') para hindi ma-clamp ang rooms habang nagta-type pa lang
+    this.input.addEventListener("change",()=>{
+      const t=this.input.value.trim(), v=Number(t);
+      if(t!=="" && Number.isFinite(v)){ this.set(v); onChange(); } else this.set(this.last);
+    });
+    this.input.addEventListener("keydown",e=>{if(e.key==="Enter") this.input.blur();});
+  }
+  norm(v){v=clamp(v,this.lo,this.hi); return this.integer?clamp(roundHalfUp(v),this.lo,this.hi):v;}
+  get(){return this.last;}
+  set(v){this.last=this.norm(v); this.input.value=gfmt(this.last);}
+}
+
+const fields={};
+[["W","Width W (m)",10,4,40,.5,false],["L","Length L (m)",12,4,40,.5,false],["beds","Bedrooms",3,1,6,1,true],
+ ["baths","Bathrooms",2,1,4,1,true],["floors","Floors",1,1,3,1,true],["lotW","Lot width (m)",15,5,80,1,false],
+ ["lotL","Lot length (m)",20,5,80,1,false]]
+ .forEach(([k,...a])=>fields[k]=new NumField($("houseFields"),"f_"+k,...a,requestDraw));
+const fRW=new NumField($("roomFields"),"f_rw","Width (m)",3,1,40,.5,false,onSize);
+const fRH=new NumField($("roomFields"),"f_rh","Depth (m)",3,1,40,.5,false,onSize);
+
+// [FEATURE #7] sliders
+const sliders={};
+[["rot","Rotate θ",-90,90,0],["shear","Shear k",-100,100,0],["sx","Scale sx",50,150,100],["sy","Scale sy",50,150,100]]
+.forEach(([k,label,lo,hi,def])=>{
+  const input=el("input",{type:"range",id:"s_"+k,min:lo,max:hi,step:1});
+  input.value=def;
+  const out=el("output");
+  input.addEventListener("input",requestDraw);
+  $("sliders").append(el("div",{className:"row slider"},el("label",{htmlFor:"s_"+k,textContent:label}),input,out));
+  sliders[k]={input,out,def,get:()=>Number(input.value)};
+});
+
+Object.keys(PRESETS).forEach(name=>$("presets").append(el("button",{className:"btn small",textContent:name,onclick:()=>applyPreset(PRESETS[name])})));
+Object.keys(TIERS).forEach(t=>$("tier").append(el("option",{textContent:t})));
+$("tier").value="Standard";
+Object.entries(ROOM_TYPES).forEach(([k,v])=>$("rtype").append(el("option",{value:k,textContent:v[0]})));
+
+const STAT_LABELS=["Room area / this floor","Room area / all floors","det(M)","Bounding box","Lot fit","Estimated cost","Program placed"];
+const stats=STAT_LABELS.map(l=>{const v=el("strong",{textContent:"-"}); $("stats").append(el("div",{className:"stat"},el("small",{textContent:l}),v)); return v;});
+function setStat(i,text,color){stats[i].textContent=text; stats[i].style.color=color||"";}
+
+// [FEATURE #10]
+function setMatrix(id,title,A){
+  const tb=el("table");
+  A.forEach(row=>tb.append(el("tr",{},...row.map(v=>el("td",{textContent:fnum(v)})))));
+  $(id).replaceChildren(el("span",{textContent:title}),tb);
+}
+setMatrix("mvP","P (isometric) =",ISO_P);
+
+/* ---- Handlers ---- */
+// [FEATURE #8]
+function styleTabs(){document.querySelectorAll("#tabs .btn").forEach(b=>b.classList.toggle("on",b.dataset.view===state.view));}
+function setView(v){state.view=v; styleTabs(); requestDraw();}
+// [FEATURE #2]
+function applyPreset(vals){
+  ["W","L","beds","baths","floors","lotW","lotL"].forEach((k,i)=>fields[k].set(vals[i]));
+  state.floors=[]; state.cur=0; state.sel=null; syncSel(); requestDraw();
+}
+// [FEATURE #6]
+function applySuggestion(){
+  const s=suggestSize(fields.beds.get(),fields.baths.get(),fields.floors.get());
+  fields.W.set(s.w); fields.L.set(s.l); requestDraw();
+}
+// [FEATURE #7]
+function resetMatrix(){Object.values(sliders).forEach(s=>s.input.value=s.def); $("flip").checked=false; requestDraw();}
+
+// [FEATURE #5]
+function ensure(){
+  const n=fields.floors.get(), W=fields.W.get(), L=fields.L.get();
+  while(state.floors.length<n) state.floors.push(autoFloor(state.floors.length,n,W,L,fields.beds.get(),fields.baths.get()));
+  state.cur=clamp(state.cur,0,n-1);
+  state.floors.slice(0,n).forEach(fr=>fr.forEach(r=>{
+    r.w=Math.min(r.w,W); r.h=Math.min(r.h,L);
+    r.x=clamp(r.x,0,W-r.w); r.y=clamp(r.y,0,L-r.h);
+  }));
+  if(state.sel && !state.floors[state.cur].includes(state.sel)){state.sel=null; syncSel();}
+}
+function rebuildFbar(n){
+  const sig=n+"|"+state.cur;
+  if(sig===state.fsig) return;
+  state.fsig=sig;
+  const kids=[];
+  for(let i=0;i<n;i++) kids.push(el("button",{className:"btn bold"+(i===state.cur?" on":""),textContent:`Floor ${i+1}`,onclick:()=>selectFloor(i)}));
+  if(n<3) kids.push(el("button",{className:"btn",textContent:"+ Add floor",onclick:addFloor}));
+  $("fbar").replaceChildren(...kids);
+}
+function selectFloor(i){state.cur=i; state.sel=null; state.view="plan"; styleTabs(); syncSel(); requestDraw();}
+function addFloor(){const n=fields.floors.get(); if(n>=3) return; fields.floors.set(n+1); ensure(); selectFloor(n);}
+
+// [FEATURE #4]
+function syncSel(){
+  const r=state.sel;
+  $("selBox").classList.toggle("hidden",!r);
+  $("selNone").classList.toggle("hidden",!!r);
+  if(!r) return;
+  if(document.activeElement!==$("roomName")) $("roomName").value=r.name;
+  fRW.set(r.w); fRH.set(r.h);
+}
+function onSize(){if(!state.sel) return; state.sel.w=fRW.get(); state.sel.h=fRH.get(); ensure(); syncSel(); requestDraw();}
+function addRoom(){
+  ensure();
+  const k=$("rtype").value, [label,,dw,dh]=ROOM_TYPES[k], W=fields.W.get(), L=fields.L.get();
+  const w=Math.min(dw,W), h=Math.min(dh,L), [x,y]=freeSpot(state.floors[state.cur],w,h,W,L);
+  state.sel=newRoom(label,k,x,y,w,h);
+  state.floors[state.cur].push(state.sel);
+  syncSel(); requestDraw();
+}
+function duplicateRoom(){
+  const s=state.sel; if(!s) return;
+  const r={...s,name:s.name+" copy",x:s.x+.5,y:s.y+.5,openings:[...s.openings]};
+  state.floors[state.cur].push(r); state.sel=r; ensure(); syncSel(); requestDraw();
+}
+function deleteRoom(){
+  if(!state.sel) return;
+  state.floors[state.cur]=state.floors[state.cur].filter(r=>r!==state.sel);
+  state.sel=null; syncSel(); requestDraw();
+}
+function autoLayout(){
+  ensure();
+  state.floors[state.cur]=autoFloor(state.cur,fields.floors.get(),fields.W.get(),fields.L.get(),fields.beds.get(),fields.baths.get());
+  state.sel=null; syncSel(); requestDraw();
+}
+function clearFloor(){ensure(); state.floors[state.cur]=[]; state.sel=null; syncSel(); requestDraw();}
+function copyBelow(){
+  ensure(); if(state.cur<=0) return;
+  state.floors[state.cur]=state.floors[state.cur-1].map(r=>({...r,openings:[...r.openings]}));
+  state.sel=null; syncSel(); requestDraw();
+}
+
+/* ---- Mouse / touch editing (gumagana through inverse ng M) ---- */
+const cv=$("cv"), ctx=cv.getContext("2d");
+const xp=p=>{const {off,sc,ox,oy}=state.xf; return [(p[0]+off[0])*sc+ox,(p[1]+off[1])*sc+oy];};
+function toModel(x,y){
+  if(!state.xf) return null;
+  const {off,sc,ox,oy,M}=state.xf, d=det2(M);
+  if(Math.abs(d)<1e-9) return null;
+  const Mi=[[M[1][1]/d,-M[0][1]/d],[-M[1][0]/d,M[0][0]/d]];
+  return apply(Mi,[(x-ox)/sc-off[0],(y-oy)/sc-off[1]]);
+}
+const evPos=e=>{const b=cv.getBoundingClientRect(); return [e.clientX-b.left-cv.clientLeft,e.clientY-b.top-cv.clientTop];};
+cv.addEventListener("pointerdown",e=>{
+  if(e.button!==0) return;
+  e.preventDefault(); cv.focus({preventScroll:true});
+  if(state.view!=="plan"||!state.xf||state.cur>=state.floors.length) return;
+  cv.setPointerCapture(e.pointerId);
+  const [ex,ey]=evPos(e), s=state.sel;
+  if(s){
+    const h=xp(apply(state.xf.M,[s.x+s.w,s.y+s.h]));
+    if(Math.hypot(h[0]-ex,h[1]-ey)<=(e.pointerType==="touch"?22:12)){state.drag={type:"rs"}; return;}
+  }
+  const m=toModel(ex,ey);
+  const hit=m?[...state.floors[state.cur]].reverse().find(r=>r.x<=m[0]&&m[0]<=r.x+r.w&&r.y<=m[1]&&m[1]<=r.y+r.h)||null:null;
+  state.sel=hit;
+  state.drag=hit?{type:"mv",dx:m[0]-hit.x,dy:m[1]-hit.y}:null;
+  syncSel(); requestDraw();
+});
+cv.addEventListener("pointermove",e=>{
+  const r=state.sel; if(!state.drag||!r) return;
+  const m=toModel(...evPos(e)); if(!m) return;
+  const W=fields.W.get(), L=fields.L.get(), snap=v=>pyRound(v*2)/2;
+  if(state.drag.type==="mv"){
+    r.x=clamp(snap(m[0]-state.drag.dx),0,W-r.w);
+    r.y=clamp(snap(m[1]-state.drag.dy),0,L-r.h);
+  }else{
+    r.w=clamp(snap(m[0]-r.x),1,Math.max(1,W-r.x));
+    r.h=clamp(snap(m[1]-r.y),1,Math.max(1,L-r.y));
+  }
+  syncSel(); requestDraw();
+});
+["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,()=>state.drag=null));
+
+/* ---- Units ---- */
+const isFt=()=>$("unit").value==="Feet";
+const ln=v=>isFt()?fnum(v*3.28084,1)+" ft":fnum(v,2)+" m";
+const ar=v=>isFt()?fnum(v*10.7639,0)+" ft²":fnum(v,1)+" m²";
+const php=v=>"₱"+roundHalfUp(v).toLocaleString("en-US");
+
+/* ---- Scheduling ---- */
+function requestDraw(){if(state.job!==null) return; state.job=requestAnimationFrame(()=>{state.job=null; draw();});}
+
+/* ---- Scene ---- */
+const currentMatrix=()=>buildMatrix(sliders.rot.get(),sliders.shear.get(),sliders.sx.get(),sliders.sy.get(),$("flip").checked);
+const bounds=pts=>{const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]); return [[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]];};
+const corners=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+function computeScene(){
+  ensure();
+  const W=fields.W.get(), L=fields.L.get(), floors=fields.floors.get(), lotW=fields.lotW.get(), lotL=fields.lotL.get();
+  const M=currentMatrix(), S=[[W,0],[0,L]], T=matMul(M,S), detM=det2(M);
+  const allPolys=state.floors.slice(0,floors).map(fr=>fr.map(r=>({room:r,corners:corners(r.x,r.y,r.w,r.h).map(p=>apply(M,p)),area:r.w*r.h*Math.abs(detM)})));
+  const [hmn,hmx]=bounds(corners(0,0,W,L).map(p=>apply(M,p)));
+  const bw=hmx[0]-hmn[0], bh=hmx[1]-hmn[1];
+  // setbacks: 1.5 m sides/rear, 2 m front
+  const fit=bw<=lotW-3 && bh<=lotL-3.5;
+  return {W,L,floors,lotW,lotL,M,S,T,polys:allPolys[state.cur],hmn,hmx,bw,bh,fit,detM,allPolys};
+}
+function draw(){
+  if($("app").classList.contains("hidden")) return;
+  const s=computeScene();
+  rebuildFbar(s.floors);
+  const cw=$("holder").clientWidth-2 || 900;
+  const ch=Math.round(clamp((cw+2)*2/3,380,640));
+  const dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){
+    cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr); cv.style.height=(ch+2)+"px";
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cw,ch);
+  cv.style.touchAction=state.view==="plan"?"none":"auto";
+  if(state.view==="iso") drawIso(s,cw,ch); else drawFlat(s,cw,ch,state.view==="site");
+  updatePanels(s);
+}
+
+/* ---- Canvas primitives ---- */
+function line(pts,color,width=1,dash=[]){
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));
+  ctx.strokeStyle=color; ctx.lineWidth=width; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+}
+function polygon(pts,fill,outline,width=1,dash=[]){
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p)); ctx.closePath();
+  if(fill){ctx.fillStyle=fill; ctx.fill();}
+  if(outline){ctx.strokeStyle=outline; ctx.lineWidth=width; ctx.lineJoin="round"; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);}
+}
+const rect=(x1,y1,x2,y2,fill,outline,width,dash)=>polygon([[x1,y1],[x2,y1],[x2,y2],[x1,y2]],fill,outline,width,dash);
+function font(px,mono=false,bold=false){return `${bold?"700 ":""}${px}px ${mono?'Consolas,Menlo,monospace':'"Segoe UI",-apple-system,Ubuntu,Arial,sans-serif'}`;}
+function text(x,y,str,color,f,align="center"){ctx.font=f; ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline="middle"; ctx.fillText(str,x,y);}
+function grid(cw,ch){
+  for(let x=0;x<cw;x+=20) line([[x+.5,0],[x+.5,ch]],x%100?C.GRID1:C.GRID2);
+  for(let y=0;y<ch;y+=20) line([[0,y+.5],[cw,y+.5]],y%100?C.GRID1:C.GRID2);
+}
+function dim(x1,y1,x2,y2,str,off){
+  const dx=x2-x1, dy=y2-y1, l=Math.hypot(dx,dy)||1, nx=-dy/l*off, ny=dx/l*off;
+  line([[x1,y1],[x1+nx*1.15,y1+ny*1.15]],C.GREEN);
+  line([[x2,y2],[x2+nx*1.15,y2+ny*1.15]],C.GREEN);
+  line([[x1+nx,y1+ny],[x2+nx,y2+ny]],C.GREEN);
+  const cx=(x1+x2)/2+nx, cy=(y1+y2)/2+ny;
+  ctx.font=font(12,true);
+  const tw=ctx.measureText(str).width+8;
+  ctx.fillStyle=C.WHITE; ctx.fillRect(cx-tw/2,cy-8,tw,16);
+  text(cx,cy,str,C.GREEN,font(12,true));
+}
+
+/* ---- [FEATURE #8] Floor plan / Site plan ---- */
+function drawFlat(s,cw,ch,site){
+  const M=s.M, showGhost=$("ghost").checked&&!site, gh=corners(0,0,s.W,s.L);
+  let off, bnd, lotOff=[0,0];
+  if(site){
+    const hx=(s.lotW-s.bw)/2, hy=s.lotL-2-s.bh;
+    const mnx=Math.min(0,hx), mny=Math.min(0,hy), mxx=Math.max(s.lotW,hx+s.bw), mxy=Math.max(s.lotL,hy+s.bh);
+    off=[hx-s.hmn[0]-mnx, hy-s.hmn[1]-mny]; lotOff=[-mnx,-mny]; bnd=[mxx-mnx,mxy-mny];
+  }else{
+    let pts=gh.map(p=>apply(M,p)); if(showGhost) pts=pts.concat(gh);
+    const [mn,mx]=bounds(pts); off=[-mn[0],-mn[1]]; bnd=[mx[0]-mn[0],mx[1]-mn[1]];
+  }
+  const pad=cw<500?48:70;
+  const sc=Math.max(0.1,Math.min((cw-2*pad)/bnd[0],(ch-2*pad)/bnd[1]));
+  const ox=(cw-bnd[0]*sc)/2, oy=(ch-bnd[1]*sc)/2;
+  const X=p=>[(p[0]+off[0])*sc+ox,(p[1]+off[1])*sc+oy];
+  state.xf=site?null:{off,sc,ox,oy,M};
+  grid(cw,ch);
+
+  if(site){
+    const a=[ox+lotOff[0]*sc,oy+lotOff[1]*sc], b=[a[0]+s.lotW*sc,a[1]+s.lotL*sc];
+    rect(a[0],a[1],b[0],b[1],C.SITE);
+    rect(a[0],a[1],b[0],b[1],null,C.INK,2,[12,4,2,4]);
+    rect(a[0]+1.5*sc,a[1]+1.5*sc,a[0]+(s.lotW-1.5)*sc,a[1]+(s.lotL-2)*sc,null,C.GREEN,1.5,[6,5]);
+    text(a[0]+8,a[1]+12,"Buildable area (setbacks: 1.5 m sides/rear, 2 m front)",C.GREEN,font(cw<500?9:12),"left");
+    text((a[0]+b[0])/2,b[1]+14,"ROAD / FRONT",C.INK,font(12));
+    dim(a[0],b[1],b[0],b[1],ln(s.lotW),42);
+    dim(a[0],a[1],a[0],b[1],ln(s.lotL),30);
+  }
+  if(showGhost) polygon(gh.map(X),null,C.BLUE,1.5,[6,5]);
+
+  // rooms (pula ang outline pag nag-ooverlap)
+  const clash=new Set();
+  s.polys.forEach((a,i)=>s.polys.slice(i+1).forEach(b=>{
+    if(overlaps(a.room.x,a.room.y,a.room.w,a.room.h,b.room)){clash.add(a.room); clash.add(b.room);}
+  }));
+  s.polys.forEach(p=>{
+    polygon(p.corners.map(X),tone(p.room.kind,65,93,34),clash.has(p.room)?C.BAD:C.INK,3);
+    const r=p.room;
+    if(r.kind==="stair") for(let i=1;i<8;i++){const yy=r.y+r.h*i/8; line([X(apply(M,[r.x,yy])),X(apply(M,[r.x+r.w,yy]))],C.MUTED);}
+  });
+  // doors and windows
+  s.polys.forEach(p=>p.room.openings.forEach(o=>{
+    const {p1,p2,n,wd}=openingSegment(p.room,o), P1=X(apply(M,p1)), P2=X(apply(M,p2));
+    line([P1,P2],C.WHITE,7);
+    if(o.kind==="w"){
+      const nv=apply(M,n), q=[nv[0]*.1*sc,nv[1]*.1*sc];
+      [[0,0],q,[-q[0],-q[1]]].forEach(d=>line([[P1[0]+d[0],P1[1]+d[1]],[P2[0]+d[0],P2[1]+d[1]]],C.BLUE,1.5));
+    }else{
+      const tip=X(apply(M,[p1[0]+n[0]*wd,p1[1]+n[1]*wd])), ctl=X(apply(M,[p2[0]+n[0]*wd,p2[1]+n[1]*wd]));
+      line([P1,tip],C.GREEN,2);
+      ctx.beginPath(); ctx.moveTo(...P2); ctx.quadraticCurveTo(...ctl,...tip); ctx.strokeStyle=C.GREEN; ctx.lineWidth=1; ctx.stroke();
+    }
+  }));
+  // labels
+  s.polys.forEach(p=>{
+    const q=p.corners.map(X), cx=q.reduce((a,v)=>a+v[0],0)/4, cy=q.reduce((a,v)=>a+v[1],0)/4;
+    const [mn,mx]=bounds(q);
+    if(mx[0]-mn[0]>=80){
+      text(cx,cy-6,p.room.name,C.INK,font(12,false,true));
+      text(cx,cy+8,ar(p.area),C.MUTED,font(11,true));
+    }else text(cx,cy,p.room.name.replace("Bedroom","Bed").replace("Kitchen / Dining","Kitchen"),C.INK,font(10,false,true));
+  });
+  // selection + resize handle
+  if(state.sel&&!site){
+    const p=s.polys.find(p=>p.room===state.sel);
+    if(p){const q=p.corners.map(X); polygon(q,null,C.GREEN,3,[7,4]); rect(q[2][0]-6,q[2][1]-6,q[2][0]+6,q[2][1]+6,C.GREEN,C.ON,1);}
+  }
+  if(!site){
+    const a=X(s.hmn), b=X(s.hmx);
+    dim(a[0],b[1],b[0],b[1],ln(s.bw),26);
+    dim(a[0],a[1],a[0],b[1],ln(s.bh),26);
+  }
+  text(14,ch-12,`${site?"SITE PLAN":"FLOOR PLAN"} (floor ${state.cur+1} of ${s.floors}) · ${gfmt(s.W)}×${gfmt(s.L)} m base · ${fnum(sc,1)} px/m`,C.INK,font(cw<500?9:11,true),"left");
+  polygon([[cw-36,40],[cw-46,64],[cw-26,64]],C.GREEN);
+  text(cw-36,28,"N",C.INK,font(11,true));
+}
+
+/* ---- [FEATURE #8] Isometric 3D ---- */
+function drawIso(s,cw,ch){
+  state.xf=null;
+  const H=2.8, hmn=s.hmn, fl=s.floors;
+  const pt=(p,z)=>{const x=p[0]-hmn[0], y=p[1]-hmn[1]; return [(x-y)*.866,(x+y)*.5-z];};
+  grid(cw,ch);
+  const fpc=corners(0,0,s.W,s.L).map(p=>apply(s.M,p));
+  const [mn,mx]=bounds(fpc.flatMap(p=>[pt(p,0),pt(p,H*fl)]));
+  const margin=cw<500?40:120;
+  const sc=Math.max(0.1,Math.min((cw-margin)/Math.max(mx[0]-mn[0],1e-9),(ch-120)/Math.max(mx[1]-mn[1],1e-9)));
+  const ox=(cw-(mx[0]-mn[0])*sc)/2-mn[0]*sc, oy=(ch-(mx[1]-mn[1])*sc)/2-mn[1]*sc;
+  const X=a=>[a[0]*sc+ox,a[1]*sc+oy];
+  for(let lv=0;lv<fl;lv++){
+    const al=lv===state.cur?1:0.5, edge=lv===state.cur?C.INK:C.LINE, polys=s.allPolys[lv], quads=[];
+    polys.forEach(p=>polygon(p.corners.map(c=>X(pt(c,lv*H))),tone(p.room.kind,60,88,32,al),edge,1));
+    polys.forEach(p=>{
+      for(let i=0;i<4;i++){
+        const a=p.corners[i], b=p.corners[(i+1)%4], d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+        // painter's order: malayo muna
+        const depth=Math.max(a[0]+a[1],b[0]+b[1])+(a[0]+b[0]+a[1]+b[1])*1e-3;
+        quads.push({depth,a,b,kind:p.room.kind,shade:Math.abs(b[0]-a[0])/d});
+      }
+    });
+    quads.sort((p,q)=>p.depth-q.depth);
+    quads.forEach(({a,b,kind,shade})=>{
+      const z0=lv*H, z1=z0+H;
+      polygon([pt(a,z0),pt(b,z0),pt(b,z1),pt(a,z1)].map(X),tone(kind,55,96-shade*14,40-shade*10,.93*al),edge,1.2);
+    });
+  }
+  text(14,ch-12,`ISOMETRIC CUTAWAY · ${fl} floor(s) × ${H} m wall height - floor ${state.cur+1} highlighted`,C.INK,font(cw<500?8:11,true),"left");
+}
+
+/* ---- [FEATURE #9, #10, #11] Panels ---- */
+function updatePanels(s){
+  const dm=s.detM, A=s.polys.reduce((a,p)=>a+p.area,0);
+  const tot=s.allPolys.flat().reduce((a,p)=>a+p.area,0);
+  const totalCost=tot*(TIERS[$("tier").value]||25000);
+  setStat(0,ar(A)); setStat(1,ar(tot)); setStat(2,fnum(dm,3)); setStat(3,`${ln(s.bw)} × ${ln(s.bh)}`);
+  setStat(4,s.fit?"Fits":"Too big",s.fit?C.GREEN:C.BAD); setStat(5,php(totalCost));
+
+  setMatrix("mvM","M =",s.M); setMatrix("mvS","S =",s.S); setMatrix("mvT","M·S =",s.T);
+  const ad=Math.abs(dm), change=ad>1.001?"area grows":ad<0.999?"area shrinks":"area is preserved";
+  $("algDet").textContent=`det(M) = ${fnum(dm,3)}`;
+  $("algTxt").textContent=`${change} by ×${fnum(ad,3)}`+(dm<0?" · negative det means a mirror image (orientation flip).":".");
+
+  const beds=fields.beds.get(), baths=fields.baths.get(), fl=s.floors;
+  const all=s.allPolys.flat().map(p=>p.room);
+  const nb=all.filter(r=>r.kind==="bed").length, na=all.filter(r=>r.kind==="bath").length;
+  setStat(6,`${nb}/${beds} BR · ${na}/${baths} bath`,nb===beds&&na===baths?C.GREEN:C.BAD);
+  $("edTitle").textContent=`Floor ${state.cur+1} - ${s.polys.length} room(s)`;
+  $("hint").textContent=state.view==="plan"
+    ?`Editing Floor ${state.cur+1} of ${fl}. Drag a room to move it, drag the corner square to resize, or add rooms in the Room editor. Each floor has its own layout.`
+    :"View only. Click a floor button above (Floor 1, Floor 2...) to design that floor by hand.";
+
+  const sg=suggestSize(beds,baths,fl);
+  $("sug1").textContent=`For ${beds} BR / ${baths} bath / ${fl} floor(s):`;
+  $("sug2").replaceChildren(el("b",{textContent:ar(sg.total)}),` total (${ar(sg.per)} per floor)`);
+  $("sug3").replaceChildren("Suggested footprint ",el("b",{textContent:`${ln(sg.w)} × ${ln(sg.l)}`}));
+
+  // [FEATURE #11] Room schedule (textContent para safe ang room names)
+  const td=(t,cls="")=>el("td",{textContent:t,className:cls});
+  $("schedule").replaceChildren(...s.polys.map(p=>{
+    const r=p.room, o=[r.x+r.w,r.y+r.h], n=apply(s.M,o), ok=p.area>=r.minArea;
+    return el("tr",{},td(r.name),td(`(${fnum(o[0],1)}, ${fnum(o[1],1)})`),td(`(${fnum(n[0],1)}, ${fnum(n[1],1)})`),td(ar(p.area)),td(ok?"OK":"Below "+ar(r.minArea),ok?"ok":"bad"));
+  }));
+  // [FEATURE #11] Cost breakdown
+  const rows=COST_ITEMS.map(([name,pct])=>{
+    const fill=el("i"); fill.style.width=clamp(pct*3,0,100)+"%";
+    return el("tr",{},td(name),el("td",{},el("div",{className:"bar"},fill)),td(pct+"%"),td(php(totalCost*pct/100),"right"));
+  });
+  rows.push(el("tr",{},td("Total","bold"),td(""),td("100%"),td(php(totalCost),"right bold")));
+  $("cost").replaceChildren(...rows);
+
+  sliders.rot.out.textContent=`${sliders.rot.get()}°`;
+  ["shear","sx","sy"].forEach(k=>sliders[k].out.textContent=fnum(sliders[k].get()/100));
+}
+
+/* ---- [FEATURE #1] Start screen ---- */
+function drawArt(){
+  const a=$("art"), w=a.clientWidth, h=a.clientHeight;
+  if(w<60||h<60) return;
+  const dpr=window.devicePixelRatio||1, g=a.getContext("2d");
+  a.width=w*dpr; a.height=h*dpr; g.setTransform(dpr,0,0,dpr,0,0);
+  g.lineWidth=1; g.strokeStyle=C.GRID1; g.beginPath();
+  for(let x=0;x<w;x+=20){g.moveTo(x,0); g.lineTo(x,h);}
+  for(let y=0;y<h;y+=20){g.moveTo(0,y); g.lineTo(w,y);}
+  g.stroke();
+  const k=0.35, s=Math.max(4,Math.min(w/18,(h-30)/4)), x0=(w-16.4*s)/2, y0=(h-4*s)/2;
+  const shape=(ox,shear,fill)=>[[0,0,3.5,4],[3.5,0,2.5,2],[3.5,2,2.5,2]].forEach(r=>{
+    g.beginPath(); corners(...r).forEach(([px,py],i)=>g[i?"lineTo":"moveTo"](ox+(px+shear*py)*s,y0+py*s)); g.closePath();
+    g.fillStyle=fill; g.fill(); g.strokeStyle=C.INK; g.lineWidth=2; g.stroke();
+  });
+  shape(x0,0,C.GREEN_L); shape(x0+9*s,k,C.BLUE_L);
+  const ay=h/2, tip=x0+8.6*s;
+  g.strokeStyle=g.fillStyle=C.GREEN; g.lineWidth=3;
+  g.beginPath(); g.moveTo(x0+6.6*s,ay); g.lineTo(tip-6,ay); g.stroke();
+  g.beginPath(); g.moveTo(tip,ay); g.lineTo(tip-9,ay-6); g.lineTo(tip-9,ay+6); g.fill();
+  g.font=font(14,false,true); g.textAlign="center"; g.textBaseline="middle"; g.fillText("M · S",x0+7.6*s,ay-14);
+}
+function start(){
+  $("intro").classList.add("hidden"); $("app").classList.remove("hidden");
+  styleTabs(); syncSel(); requestDraw();
+}
+
+/* ---- [EXTRA] Dark / Light mode ---- */
+function setTheme(name){
+  themeName=name; C=THEMES[name];
+  Object.entries(C).forEach(([k,v])=>{if(k!=="DARK") document.documentElement.style.setProperty("--"+k.toLowerCase().replace("_","-"),v);});
+  document.documentElement.style.colorScheme=C.DARK?"dark":"light";
+  document.querySelectorAll(".themeBtn").forEach(b=>b.textContent=C.DARK?"Light mode":"Dark mode");
+  if(!$("intro").classList.contains("hidden")) drawArt();
+  requestDraw();
+}
+
+/* ---- Wiring ---- */
+$("startBtn").onclick=start;
+document.querySelectorAll(".themeBtn").forEach(b=>b.onclick=()=>setTheme(themeName==="light"?"dark":"light"));
+document.querySelectorAll("#tabs .btn").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+["unit","tier","flip","ghost"].forEach(id=>$(id).addEventListener("change",requestDraw));
+$("addRoom").onclick=addRoom; $("dupRoom").onclick=duplicateRoom; $("delRoom").onclick=deleteRoom;
+$("autoLayout").onclick=autoLayout; $("clearFloor").onclick=clearFloor; $("copyBelow").onclick=copyBelow;
+$("applySug").onclick=applySuggestion; $("resetM").onclick=resetMatrix;
+$("roomName").addEventListener("input",()=>{if(state.sel){state.sel.name=$("roomName").value; requestDraw();}});
+document.addEventListener("keydown",e=>{
+  if(!$("intro").classList.contains("hidden")){
+    if(e.key==="Enter"&&!e.target.closest("button")){e.preventDefault(); start();}
+    return;
+  }
+  if(e.key==="Delete"&&!e.target.closest("input,select")) deleteRoom();
+});
+let lastW=0;
+new ResizeObserver(()=>{const w=$("holder").clientWidth; if(w!==lastW){lastW=w; requestDraw();}}).observe($("holder"));
+new ResizeObserver(drawArt).observe($("art"));
+
+/* ---- [EXTRA] Selftest: anyometric.html#selftest ---- */
+function runSelftest(){
+  let count=0;
+  start();
+  for(const unit of ["Meters","Feet"]){
+    $("unit").value=unit;
+    for(const tier in TIERS){
+      $("tier").value=tier;
+      for(const name in PRESETS){
+        applyPreset(PRESETS[name]);
+        for(const rot of [-90,0,37,90]) for(const sh of [-100,0,100])
+        for(const [sx,sy] of [[50,50],[100,100],[150,150],[50,150]]) for(const flip of [false,true]){
+          sliders.rot.input.value=rot; sliders.shear.input.value=sh; sliders.sx.input.value=sx; sliders.sy.input.value=sy; $("flip").checked=flip;
+          for(const v of ["plan","site","iso"]){state.view=v; draw(); count++;}
+        }
+      }
+    }
+  }
+  for(const f of Object.values(fields))
+    for(const t of ["","-",".","abc","1e999","0","-5","99999"]){f.input.value=t; f.input.dispatchEvent(new Event("change")); draw();}
+  fields.floors.set(2); selectFloor(1); addRoom(); duplicateRoom(); deleteRoom(); copyBelow(); autoLayout(); clearFloor(); draw();
+  setTheme("dark"); draw(); setTheme("light"); resetMatrix(); draw();
+  console.log(`SELFTEST OK - ${count} scene renders, no errors.`);
+  document.title=`SELFTEST OK - ${count}`;
+}
+if(location.hash==="#selftest") runSelftest();
+</script>
+</body>
+</html>
